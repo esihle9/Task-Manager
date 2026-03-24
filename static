@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>FlowTask · Smart Task Manager</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+    }
+
+    /* CSS Variables: light mode (default) */
+    :root {
+      --bg-gradient: linear-gradient(145deg, #f6f9fc 0%, #edf2f7 100%);
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --text-primary: #1e293b;
+      --text-secondary: #475569;
+      --border-light: #e2e8f0;
+      --accent: #3b82f6;
+      --accent-dark: #2563eb;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.02);
+      --shadow-md: 0 20px 30px -12px rgba(0, 0, 0, 0.1);
+      --drag-overlay: #d9e6ff;
+      --completed-marker: #94a3b8;
+    }
+
+    body.dark {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      --card-bg: rgba(30, 41, 59, 0.88);
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --border-light: #334155;
+      --accent: #60a5fa;
+      --accent-dark: #3b82f6;
+      --danger: #f87171;
+      --warning: #fbbf24;
+      --success: #34d399;
+      --shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.4);
+      --shadow-md: 0 20px 30px -10px rgba(0, 0, 0, 0.5);
+      --drag-overlay: #2d3a5e;
+      --completed-marker: #64748b;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      transition: background 0.25s ease, color 0.2s;
+      color: var(--text-primary);
+    }
+
+    /* main container */
+    .app-container {
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    /* header + theme toggle */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+      gap: 1rem;
+    }
+    h1 {
+      font-size: 2.3rem;
+      font-weight: 700;
+      background: linear-gradient(120deg, var(--accent), #8b5cf6);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+      font-size: 0.9rem;
+    }
+    .theme-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border-light);
+      padding: 0.6rem 1.2rem;
+      border-radius: 60px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      color: var(--text-primary);
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+    .theme-btn:hover {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    /* layout: two columns */
+    .dashboard {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2rem;
+    }
+    .task-form-panel {
+      flex: 1.2;
+      min-width: 280px;
+    }
+    .tasks-panel {
+      flex: 2.5;
+      min-width: 320px;
+    }
+
+    /* card style */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border-radius: 2rem;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(255,255,255,0.2);
+      transition: all 0.2s;
+    }
+
+    /* form */
+    .input-group {
+      margin-bottom: 1.2rem;
+    }
+    label {
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      background: rgba(0,0,0,0.03);
+      border: 1px solid var(--border-light);
+      border-radius: 1.2rem;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      transition: 0.2s;
+    }
+    body.dark input, body.dark textarea, body.dark select {
+      background: #0f172a80;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.3);
+    }
+    .btn-primary {
+      background: var(--accent);
+      border: none;
+      width: 100%;
+      padding: 0.9rem;
+      border-radius: 2rem;
+      font-weight: 700;
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 10px rgba(59,130,246,0.3);
+    }
+    .btn-primary:hover {
+      background: var(--accent-dark);
+      transform: scale(0.98);
+    }
+
+    /* task toolbar & stats */
+    .task-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+    .stats-badge {
+      background: var(--card-bg);
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .filter-buttons {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .filter-btn {
+      background: transparent;
+      border: 1px solid var(--border-light);
+      padding: 0.4rem 1rem;
+      border-radius: 40px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    /* task list (drag & drop zone) */
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      max-height: 65vh;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+    .task-item {
+      background: var(--card-bg);
+      border-radius: 1.5rem;
+      padding: 1rem 1.2rem;
+      border-left: 5px solid var(--accent);
+      transition: all 0.2s;
+      cursor: grab;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .task-item:active {
+      cursor: grabbing;
+    }
+    .task-item.dragging {
+      opacity: 0.4;
+      cursor: grabbing;
+    }
+    .drag-handle {
+      font-size: 1.2rem;
+      cursor: grab;
+      color: var(--text-secondary);
+    }
+    .task-content {
+      flex: 4;
+      min-width: 180px;
+    }
+    .task-title {
+      font-weight: 700;
+      font-size: 1rem;
+      word-break: break-word;
+    }
+    .task-desc {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+    .task-meta {
+      display: flex;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+    .due-badge {
+      background: rgba(0,0,0,0.05);
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      color: var(--text-secondary);
+    }
+    .due-badge.overdue {
+      background: var(--danger);
+      color: white;
+    }
+    .due-badge.today {
+      background: var(--warning);
+      color: #1e293b;
+    }
+    .task-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .task-actions button {
+      background: transparent;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 50%;
+      transition: 0.1s;
+      color: var(--text-secondary);
+    }
+    .task-actions button:hover {
+      background: var(--border-light);
+    }
+    .complete-btn.completed {
+      color: var(--success);
+    }
+    .delete-btn:hover {
+      color: var(--danger);
+    }
+    .completed-task .task-title {
+      text-decoration: line-through;
+      color: var(--completed-marker);
+    }
+    .empty-msg {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    /* notification banner */
+    .notification-banner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 60px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      z-index: 1000;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+      transition: 0.2s;
+      backdrop-filter: blur(8px);
+      background: var(--accent-dark);
+    }
+
+    @media (max-width: 700px) {
+      body { padding: 1rem; }
+      .task-item { flex-direction: column; align-items: flex-start; }
+      .task-actions { align-self: flex-end; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header">
+    <div>
+      <h1>📋 FlowTask</h1>
+      <div class="sub">Smart tasks · Drag & drop · Due alerts</div>
+    </div>
+    <button class="theme-btn" id="darkModeToggle">🌓 Dark mode</button>
+  </div>
+
+  <div class="dashboard">
+    <!-- CREATE / EDIT PANEL -->
+    <div class="task-form-panel">
+      <div class="card">
+        <h3 style="margin-bottom: 1rem;">✍️ New Task</h3>
+        <div class="input-group">
+          <label>Title *</label>
+          <input type="text" id="taskTitle" placeholder="Write report, workout, ..." maxlength="100">
+        </div>
+        <div class="input-group">
+          <label>Description (optional)</label>
+          <textarea id="taskDesc" rows="2" placeholder="Add details..."></textarea>
+        </div>
+        <div class="input-group">
+          <label>Due date & time</label>
+          <input type="datetime-local" id="taskDueDate">
+        </div>
+        <button class="btn-primary" id="saveTaskBtn">➕ Add Task</button>
+        <input type="hidden" id="editTaskId" value="">
+        <button id="cancelEditBtn" style="margin-top: 10px; background: transparent; border:1px solid var(--border-light); border-radius: 2rem; padding: 0.5rem; width:100%; cursor:pointer; color: var(--text-secondary);">Cancel edit</button>
+      </div>
+    </div>
+
+    <!-- TASKS SECTION with FILTER & DRAG-DROP -->
+    <div class="tasks-panel">
+      <div class="card" style="padding: 1.2rem;">
+        <div class="task-stats">
+          <div class="stats-badge" id="taskStats">📊 0 tasks</div>
+          <div class="filter-buttons">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="pending">Pending</button>
+            <button class="filter-btn" data-filter="completed">Completed</button>
+          </div>
+        </div>
+        <ul class="task-list" id="taskListContainer">
+          <li class="empty-msg">✨ Your tasks will appear here</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="notificationArea"></div>
+
+<script>
+  // ---------- STORAGE & STATE ----------
+  let tasks = [];
+  let currentFilter = "all";
+  let dragSourceIndex = null;
+
+  // DOM elements
+  const taskContainer = document.getElementById("taskListContainer");
+  const taskTitleInp = document.getElementById("taskTitle");
+  const taskDescInp = document.getElementById("taskDesc");
+  const taskDueInp = document.getElementById("taskDueDate");
+  const saveBtn = document.getElementById("saveTaskBtn");
+  const cancelEditBtn = document.getElementById("cancelEditBtn");
+  const editIdHolder = document.getElementById("editTaskId");
+  const taskStatsSpan = document.getElementById("taskStats");
+  const darkToggle = document.getElementById("darkModeToggle");
+
+  // Helper: Save to localStorage
+  function saveToLocal() {
+    localStorage.setItem("flowTasks", JSON.stringify(tasks));
+  }
+
+  // Load initial tasks
+  function loadTasksFromStorage() {
+    const stored = localStorage.getItem("flowTasks");
+    if (stored) {
+      tasks = JSON.parse(stored);
+      // ensure each task has dueTimestamp for notifications & sorting
+      tasks = tasks.map(t => ({
+        ...t,
+        dueTimestamp: t.dueDate ? new Date(t.dueDate).getTime() : null
+      }));
+    } else {
+      // Demo seed tasks
+      const now = new Date();
+      const tomorrow = new Date(now);
+      tomorrow.setDate(now.getDate() + 1);
+      tomorrow.setHours(18, 0, 0, 0);
+      const nextWeek = new Date(now);
+      nextWeek.setDate(now.getDate() + 5);
+      tasks = [
+        { id: Date.now() + 1, title: "✨ Complete project proposal", description: "Add sections & diagrams", completed: false, dueDate: tomorrow.toISOString().slice(0, 16), dueTimestamp: tomorrow.getTime() },
+        { id: Date.now() + 2, title: "🏋️ Morning workout", description: "30min cardio", completed: true, dueDate: null, dueTimestamp: null },
+        { id: Date.now() + 3, title: "📞 Call design team", description: "Discuss dark mode", completed: false, dueDate: nextWeek.toISOString().slice(0, 16), dueTimestamp: nextWeek.getTime() }
+      ];
+      saveToLocal();
+    }
+    renderTasks();
+  }
+
+  // Notification helper (due date alerts)
+  function checkDueDatesAndNotify() {
+    const now = new Date();
+    const todayStr = now.toDateString();
+    let notificationMessage = null;
+    // gather upcoming: overdue & due today
+    const overdueTasks = tasks.filter(t => !t.completed && t.dueTimestamp && new Date(t.dueTimestamp) < now);
+    const dueTodayTasks = tasks.filter(t => !t.completed && t.dueTimestamp && new Date(t.dueTimestamp).toDateString() === todayStr && new Date(t.dueTimestamp) >= now);
+    
+    if (overdueTasks.length) {
+      notificationMessage = `⚠️ ${overdueTasks.length} overdue task${overdueTasks.length > 1 ? 's' : ''}! Check immediately.`;
+    } else if (dueTodayTasks.length) {
+      notificationMessage = `🔔 ${dueTodayTasks.length} task${dueTodayTasks.length > 1 ? 's are' : ' is'} due today.`;
+    }
+    if (notificationMessage) {
+      showFloatingNotification(notificationMessage);
+    }
+  }
+
+  function showFloatingNotification(msg) {
+    let notifDiv = document.getElementById("notificationArea");
+    const banner = document.createElement("div");
+    banner.className = "notification-banner";
+    banner.innerText = msg;
+    notifDiv.appendChild(banner);
+    setTimeout(() => {
+      banner.remove();
+    }, 4000);
+  }
+
+  // Render tasks based on filter + Drag & Drop reorder awareness
+  function renderTasks() {
+    let filtered = [...tasks];
+    if (currentFilter === "pending") filtered = tasks.filter(t => !t.completed);
+    if (currentFilter === "completed") filtered = tasks.filter(t => t.completed);
+
+    if (filtered.length === 0) {
+      taskContainer.innerHTML = `<li class="empty-msg">📭 No tasks in "${currentFilter}" list</li>`;
+      updateStats();
+      return;
+    }
+
+    // preserve original order (based on tasks array order) BUT we need to show filtered but maintain drag indexes relative to full list? For simplicity: display filtered, but drag-drop internally will reorder full tasks array.
+    // To make drag-drop consistent across filtered view, we implement custom drag & drop that works on full tasks but we show filtered indices mapping.
+    // Better: use HTML5 drag and drop with dataTransfer storing task IDs, and reorder full array.
+    taskContainer.innerHTML = "";
+    filtered.forEach((task, idx) => {
+      const li = document.createElement("li");
+      li.className = `task-item ${task.completed ? "completed-task" : ""}`;
+      li.setAttribute("data-id", task.id);
+      li.setAttribute("draggable", "true");
+      
+      // Drag start/end events
+      li.addEventListener("dragstart", handleDragStart);
+      li.addEventListener("dragend", handleDragEnd);
+      li.addEventListener("dragover", handleDragOver);
+      li.addEventListener("drop", handleDrop);
+      
+      const dueStatusClass = "";
+      let dueHtml = "";
+      if (task.dueDate) {
+        const dueDateObj = new Date(task.dueDate);
+        const now = new Date();
+        let extraClass = "";
+        let dueLabel = "📅 " + dueDateObj.toLocaleString();
+        if (!task.completed && dueDateObj < now) extraClass = "overdue";
+        else if (!task.completed && dueDateObj.toDateString() === now.toDateString()) extraClass = "today";
+        dueHtml = `<span class="due-badge ${extraClass}">${dueLabel}</span>`;
+      }
+      
+      li.innerHTML = `
+        <div class="drag-handle">⋮⋮</div>
+        <div class="task-content">
+          <div class="task-title">${escapeHtml(task.title)}</div>
+          ${task.description ? `<div class="task-desc">${escapeHtml(task.description)}</div>` : ''}
+          <div class="task-meta">
+            ${dueHtml}
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="complete-btn ${task.completed ? 'completed' : ''}" data-action="toggle" data-id="${task.id}">${task.completed ? '✔️' : '○'}</button>
+          <button class="edit-btn" data-action="edit" data-id="${task.id}">✏️</button>
+          <button class="delete-btn" data-action="delete" data-id="${task.id}">🗑️</button>
+        </div>
+      `;
+      taskContainer.appendChild(li);
+    });
+    
+    attachTaskActionListeners();
+    updateStats();
+    checkDueDatesAndNotify(); // each render checks for due dates
+    // schedule periodic notification checks (every minute)
+    if (window._notifInterval) clearInterval(window._notifInterval);
+    window._notifInterval = setInterval(() => checkDueDatesAndNotify(), 60000);
+  }
+
+  function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){if(m === '&') return '&amp;'; if(m === '<') return '&lt;'; if(m === '>') return '&gt;'; return m;}); }
+
+  function updateStats() {
+    const total = tasks.length;
+    const completedCount = tasks.filter(t => t.completed).length;
+    taskStatsSpan.innerText = `📋 ${completedCount}/${total} completed`;
+  }
+
+  // attach event listeners to dynamic buttons
+  function attachTaskActionListeners() {
+    document.querySelectorAll(".complete-btn").forEach(btn => {
+      btn.removeEventListener("click", handleToggleComplete);
+      btn.addEventListener("click", handleToggleComplete);
+    });
+    document.querySelectorAll(".edit-btn").forEach(btn => {
+      btn.removeEventListener("click", handleEditTask);
+      btn.addEventListener("click", handleEditTask);
+    });
+    document.querySelectorAll(".delete-btn").forEach(btn => {
+      btn.removeEventListener("click", handleDeleteTask);
+      btn.addEventListener("click", handleDeleteTask);
+    });
+  }
+
+  function handleToggleComplete(e) {
+    const id = parseInt(e.currentTarget.getAttribute("data-id"));
+    const task = tasks.find(t => t.id === id);
+    if (task) {
+      task.completed = !task.completed;
+      saveToLocal();
+      renderTasks();
+      showFloatingNotification(task.completed ? `✅ "${task.title}" completed` : `⟳ "${task.title}" reopened`);
+    }
+  }
+
+  function handleEditTask(e) {
+    const id = parseInt(e.currentTarget.getAttribute("data-id"));
+    const task = tasks.find(t => t.id === id);
+    if (task) {
+      taskTitleInp.value = task.title;
+      taskDescInp.value = task.description || "";
+      taskDueInp.value = task.dueDate || "";
+      editIdHolder.value = task.id;
+      saveBtn.innerText = "✏️ Update Task";
+    }
+  }
+
+  function handleDeleteTask(e) {
+    const id = parseInt(e.currentTarget.getAttribute("data-id"));
+    tasks = tasks.filter(t => t.id !== id);
+    saveToLocal();
+    if (editIdHolder.value == id) resetForm();
+    renderTasks();
+    showFloatingNotification("Task deleted");
+  }
+
+  function resetForm() {
+    taskTitleInp.value = "";
+    taskDescInp.value = "";
+    taskDueInp.value = "";
+    editIdHolder.value = "";
+    saveBtn.innerText = "➕ Add Task";
+  }
+
+  // Save (Create or Update)
+  function saveTask() {
+    const title = taskTitleInp.value.trim();
+    if (!title) {
+      showFloatingNotification("Please enter a title");
+      return;
+    }
+    const description = taskDescInp.value.trim();
+    const dueDate = taskDueInp.value || null;
+    const dueTimestamp = dueDate ? new Date(dueDate).getTime() : null;
+    const editId = editIdHolder.value;
+    
+    if (editId) {
+      const idNum = parseInt(editId);
+      const taskIndex = tasks.findIndex(t => t.id === idNum);
+      if (taskIndex !== -1) {
+        tasks[taskIndex] = {
+          ...tasks[taskIndex],
+          title, description, dueDate, dueTimestamp,
+          completed: tasks[taskIndex].completed
+        };
+        showFloatingNotification("Task updated");
+      }
+    } else {
+      const newTask = {
+        id: Date.now(),
+        title,
+        description: description || "",
+        completed: false,
+        dueDate: dueDate,
+        dueTimestamp: dueTimestamp,
+      };
+      tasks.push(newTask);
+      showFloatingNotification("New task added");
+    }
+    saveToLocal();
+    resetForm();
+    renderTasks();
+  }
+
+  // ---------- DRAG & DROP REORDER (full tasks order) ----------
+  function handleDragStart(e) {
+    const li = e.target.closest(".task-item");
+    if (!li) return;
+    const taskId = parseInt(li.getAttribute("data-id"));
+    e.dataTransfer.setData("text/plain", taskId);
+    e.dataTransfer.effectAllowed = "move";
+    dragSourceIndex = tasks.findIndex(t => t.id === taskId);
+    li.classList.add("dragging");
+  }
+  function handleDragEnd(e) {
+    document.querySelectorAll(".task-item").forEach(el => el.classList.remove("dragging"));
+    dragSourceIndex = null;
+  }
+  function handleDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  }
+  function handleDrop(e) {
+    e.preventDefault();
+    const targetLi = e.target.closest(".task-item");
+    if (!targetLi) return;
+    const sourceId = parseInt(e.dataTransfer.getData("text/plain"));
+    const targetId = parseInt(targetLi.getAttribute("data-id"));
+    if (sourceId === targetId) return;
+    const sourceIndex = tasks.findIndex(t => t.id === sourceId);
+    const targetIndex = tasks.findIndex(t => t.id === targetId);
+    if (sourceIndex === -1 || targetIndex === -1) return;
+    // reorder tasks array
+    const [movedTask] = tasks.splice(sourceIndex, 1);
+    const newTargetIndex = sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
+    tasks.splice(newTargetIndex, 0, movedTask);
+    saveToLocal();
+    renderTasks();
+    showFloatingNotification("Order updated");
+  }
+
+  // Filter handlers
+  function setFilter(filter) {
+    currentFilter = filter;
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      if (btn.getAttribute("data-filter") === filter) btn.classList.add("active");
+      else btn.classList.remove("active");
+    });
+    renderTasks();
+  }
+
+  // Dark mode toggle
+  function initDarkMode() {
+    const savedTheme = localStorage.getItem("darkMode");
+    if (savedTheme === "enabled") {
+      document.body.classList.add("dark");
+    }
+    darkToggle.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      if (document.body.classList.contains("dark")) {
+        localStorage.setItem("darkMode", "enabled");
+      } else {
+        localStorage.setItem("darkMode", "disabled");
+      }
+    });
+  }
+
+  // Event binding
+  saveBtn.addEventListener("click", saveTask);
+  cancelEditBtn.addEventListener("click", resetForm);
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => setFilter(e.target.getAttribute("data-filter")));
+  });
+
+  // additional global check for notifications every minute
+  setInterval(() => checkDueDatesAndNotify(), 60000);
+  
+  loadTasksFromStorage();
+  initDarkMode();
+</script>
+</body>
+</html>
